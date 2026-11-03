@@ -22,6 +22,17 @@ These archives cannot produce a native arm64-hosted compiler image. Docker
 documents the platform and emulation requirements in its
 [multi-platform build guide](https://docs.docker.com/build/building/multi-platform/).
 
+## Release version
+
+The release version is controlled by the `RELEASE` build argument. Its default
+is set in `Dockerfile`, `scripts/build.sh`, and `scripts/build.ps1`. The
+resulting image tag follows the pattern `riscv-toolchain:<release>-<variant>`.
+
+To upgrade to a newer release, update the default in those three files,
+download the matching archives into `downloads/<release>/`, and rebuild.
+Available releases are listed at the
+[riscv-collab/riscv-gnu-toolchain releases page](https://github.com/riscv-collab/riscv-gnu-toolchain/releases).
+
 ## Build
 
 ### Windows with WSL containers (wslc)
@@ -57,17 +68,18 @@ The `RELEASE` and `IMAGE_TAG` environment variables are also supported.
 Docker's `--platform` flag. `.gitattributes` keeps the Linux shell scripts
 and Dockerfile in LF format on Windows checkouts.
 
-The direct equivalent is:
+The direct equivalent is (substitute your chosen release for `<release>`):
 
 ```powershell
-wslc build --build-arg TOOLCHAIN=riscv64-elf --build-arg RELEASE=2026.08.27 -t riscv-toolchain:2026.08.27-riscv64-elf .
+$Release = '<release>'
+wslc build --build-arg TOOLCHAIN=riscv64-elf --build-arg RELEASE=$Release -t "riscv-toolchain:${Release}-riscv64-elf" .
 ```
 
 Run the compiler or repeat the smoke test:
 
 ```powershell
-wslc run --rm riscv-toolchain:2026.08.27-riscv64-elf riscv64-unknown-elf-gcc --version
-wslc run --rm riscv-toolchain:2026.08.27-riscv64-elf toolchain-smoke-test
+wslc run --rm "riscv-toolchain:${Release}-riscv64-elf" riscv64-unknown-elf-gcc --version
+wslc run --rm "riscv-toolchain:${Release}-riscv64-elf" toolchain-smoke-test
 ```
 
 ### Docker / OrbStack
@@ -78,8 +90,9 @@ Run from this directory with Docker/OrbStack running:
 ./scripts/build.sh riscv64-elf
 ```
 
-This creates `riscv-toolchain:2026.08.27-riscv64-elf`. Substitute any variant
-from the table. With no argument, the script selects `riscv64-elf`.
+This creates `riscv-toolchain:<release>-riscv64-elf`, where `<release>` is the
+`RELEASE` default (or the value you override). Substitute any variant from the
+table. With no argument, the script selects `riscv64-elf`.
 
 Build all four images:
 
@@ -89,13 +102,14 @@ for variant in riscv32-elf riscv64-elf riscv32-glibc riscv64-glibc; do
 done
 ```
 
-The equivalent direct command is:
+The equivalent direct command is (substitute your chosen release):
 
 ```sh
+RELEASE=<release>
 docker build --platform linux/amd64 \
   --build-arg TOOLCHAIN=riscv64-elf \
-  --build-arg RELEASE=2026.08.27 \
-  -t riscv-toolchain:2026.08.27-riscv64-elf .
+  --build-arg RELEASE="$RELEASE" \
+  -t "riscv-toolchain:${RELEASE}-riscv64-elf" .
 ```
 
 Archives must be at
@@ -103,7 +117,7 @@ Archives must be at
 To use another release or image tag:
 
 ```sh
-RELEASE=2026.08.27 IMAGE_TAG=my-riscv-toolchain:latest ./scripts/build.sh riscv64-glibc
+RELEASE=<release> IMAGE_TAG=my-riscv-toolchain:latest ./scripts/build.sh riscv64-glibc
 ```
 
 BuildKit mounts only the selected archive during extraction, keeping the
@@ -119,11 +133,15 @@ libstdc++ and execute their programs with the bundled QEMU and sysroot.
 
 ## Use
 
+The examples below use a `RELEASE` variable for the image tag; set it to the
+release you built (or replace `<release>` directly).
+
 Check the compiler:
 
 ```sh
+RELEASE=<release>
 docker run --rm --platform linux/amd64 \
-  riscv-toolchain:2026.08.27-riscv64-elf riscv64-unknown-elf-gcc --version
+  "riscv-toolchain:${RELEASE}-riscv64-elf" riscv64-unknown-elf-gcc --version
 ```
 
 Open a shell with the current project mounted at `/work`:
@@ -132,7 +150,7 @@ Open a shell with the current project mounted at `/work`:
 docker run --rm -it --platform linux/amd64 \
   --user "$(id -u):$(id -g)" \
   -v "$PWD:/work" \
-  riscv-toolchain:2026.08.27-riscv64-elf
+  "riscv-toolchain:${RELEASE}-riscv64-elf"
 ```
 
 The image includes `make`; invoke your project's build with its target
@@ -145,7 +163,7 @@ arithmetic program that works with all four toolchain variants. From this
 directory, run:
 
 ```powershell
-wslc run --rm -v "${PWD}:/work:ro" riscv-toolchain:2026.08.27-riscv64-elf riscv64-unknown-elf-gcc -std=c11 -Wall -Wextra -Werror -c /work/examples/smoke.c -o /tmp/smoke.o
+wslc run --rm -v "${PWD}:/work:ro" "riscv-toolchain:${Release}-riscv64-elf" riscv64-unknown-elf-gcc -std=c11 -Wall -Wextra -Werror -c /work/examples/smoke.c -o /tmp/smoke.o
 ```
 
 Or with Docker / OrbStack:
@@ -153,7 +171,7 @@ Or with Docker / OrbStack:
 ```sh
 docker run --rm --platform linux/amd64 \
   -v "$PWD:/work:ro" \
-  riscv-toolchain:2026.08.27-riscv64-elf \
+  "riscv-toolchain:${RELEASE}-riscv64-elf" \
   riscv64-unknown-elf-gcc -std=c11 -Wall -Wextra -Werror \
   -c /work/examples/smoke.c -o /tmp/smoke.o
 ```
@@ -167,29 +185,35 @@ To repeat the built-in checks after building:
 
 ```sh
 docker run --rm --platform linux/amd64 \
-  riscv-toolchain:2026.08.27-riscv64-elf toolchain-smoke-test
+  "riscv-toolchain:${RELEASE}-riscv64-elf" toolchain-smoke-test
 ```
 
-## Verification status
+## Verification
 
-On 2026-10-26, all four variants were rebuilt with `wslc 3.0.3.0` on
-x86-64 Windows 11. Each passed the built-in smoke tests during its build
-and again in a fresh `wslc` container. Both glibc variants executed their
-C and C++ programs successfully in QEMU. The resulting images are
-`linux/amd64`, with GCC/G++ 16.1.0 and QEMU 11.0.0.
+Every build runs `toolchain-smoke-test` as its final image step, so a
+successful build already means the toolchain passed its checks. The test
+covers GCC, G++, GDB with Python, both bundled QEMU programs, C/C++
+compilation and linking, and the expected RISC-V ELF architecture and bit
+width. Both glibc variants also execute their compiled C and C++ programs
+under QEMU with the bundled sysroot.
 
-On 2026-10-26, all four variants passed the built-in smoke tests during
-`linux/amd64` Docker builds on OrbStack running on Apple Silicon. Checks
-covered GCC/G++, GDB with Python, both bundled QEMU programs, C/C++ compilation
-and linking, and the expected RISC-V ELF architecture and bit width. Both
-glibc variants also successfully executed their C and C++ programs in QEMU.
+The images are `linux/amd64`. They have been verified to build and pass the
+smoke tests both with `wslc` on an x86-64 Windows host and with Docker on
+OrbStack running on Apple Silicon (via amd64 emulation).
 
-The local image tags are:
+To re-run the checks against an already-built image:
 
-- `riscv-toolchain:2026.08.27-riscv32-elf`
-- `riscv-toolchain:2026.08.27-riscv64-elf`
-- `riscv-toolchain:2026.08.27-riscv32-glibc`
-- `riscv-toolchain:2026.08.27-riscv64-glibc`
+```sh
+docker run --rm --platform linux/amd64 \
+  "riscv-toolchain:${RELEASE}-riscv64-elf" toolchain-smoke-test
+```
+
+The resulting local image tags follow the pattern:
+
+- `riscv-toolchain:<release>-riscv32-elf`
+- `riscv-toolchain:<release>-riscv64-elf`
+- `riscv-toolchain:<release>-riscv32-glibc`
+- `riscv-toolchain:<release>-riscv64-glibc`
 
 ## License
 

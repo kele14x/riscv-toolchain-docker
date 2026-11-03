@@ -3,7 +3,7 @@ param(
     [ValidateSet('riscv32-elf', 'riscv64-elf', 'riscv32-glibc', 'riscv64-glibc')]
     [string]$Variant = 'riscv64-elf',
 
-    [string]$Release = $(if ($env:RELEASE) { $env:RELEASE } else { '2026.08.27' }),
+    [string]$Release = $(if ($env:RELEASE) { $env:RELEASE } else { '2026.10.29' }),
 
     [string]$ImageTag = $env:IMAGE_TAG,
 
