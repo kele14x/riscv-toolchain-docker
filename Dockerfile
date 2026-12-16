@@ -2,7 +2,7 @@
 FROM ubuntu:24.04
 
 ARG TARGETARCH
-ARG RELEASE=2026.10.29
+ARG RELEASE=2026.12.08
 ARG TOOLCHAIN=riscv64-elf
 
 # The downloaded compilers run on x86-64 Linux, regardless of their RISC-V target.

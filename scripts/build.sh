@@ -19,7 +19,7 @@ case "$variant" in
 esac
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-release=${RELEASE:-2026.10.29}
+release=${RELEASE:-2026.12.08}
 image_tag=${IMAGE_TAG:-riscv-toolchain:${release}-${variant}}
 archive="$project_dir/downloads/$release/$variant-ubuntu-24.04-gcc.tar.xz"
 
